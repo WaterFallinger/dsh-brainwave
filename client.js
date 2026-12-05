@@ -150,6 +150,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [maxChars, setMaxChars] = useState(500) // 服务端配置值，刷新时同步
       const [msg, setMsg] = useState({ text: '', kind: '' })
+      const [privateOn, setPrivateOn] = useState(false) // 私密模式：思考全文不进日志
 
       // 主判据：模型选择器上那个 provider（model.label slot 捕获的，实时）
       const modelProvider = useActiveProvider()
@@ -164,6 +165,31 @@ window.__ModuleLoader__.load({
       }, [sessionId])
 
       useEffect(() => { refresh() }, [refresh])
+
+      // 读私密模式开关（配置在服务端 config.json，POST 同步过去）
+      const refreshPrivate = useCallback(async () => {
+        try {
+          const res = await fetch(`${API}/config`, { cache: 'no-store' })
+          const data = await res.json()
+          if (data && data.ok) setPrivateOn(data.values?.private === true)
+        } catch { /* 读不到就按关处理 */ }
+      }, [])
+
+      useEffect(() => { refreshPrivate() }, [refreshPrivate])
+
+      const togglePrivate = async () => {
+        const next = !privateOn
+        setPrivateOn(next) // 先切 UI，失败再回滚
+        try {
+          const res = await fetch(`${API}/config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ private: next }),
+          })
+          const data = await res.json()
+          if (!data || !data.ok) setPrivateOn(!next)
+        } catch { setPrivateOn(!next) }
+      }
 
       // 是否是 brainwave 系：用前缀匹配而不是全等，调试变体 `brainwave-debug`
       // 共用同一个前缀面板。真正的判定放在下面的 `confirmedOther` 里。
@@ -232,7 +258,15 @@ window.__ModuleLoader__.load({
           },
             h('span', { className: 'bw_dot' }),
             '前缀',
-          ))
+          ),
+          h('button', {
+            type: 'button',
+            className: 'bw_btn' + (privateOn ? ' on' : ''),
+            onClick: togglePrivate,
+            title: privateOn ? '私密模式开：思考全文不写进日志' : '私密模式关：思考全文会写进 wire.log',
+            'aria-label': privateOn ? '关闭私密模式' : '打开私密模式',
+          }, '私'),
+        )
       }
 
       const left = maxChars - text.length
