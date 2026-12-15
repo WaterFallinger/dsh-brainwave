@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.2"
   },
   "main": "lib/index.js",
   "exports": {
@@ -16,7 +17,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh": ">=0.1.7-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh": ">=0.1.7-rc.1 <0.4.0-0",
     "@deepseek-ai/dsh-llm": "*"
   },
   "peerDependenciesMeta": {
