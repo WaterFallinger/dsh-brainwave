@@ -2,6 +2,8 @@
 
 > 在推理起点注入一段你自己写的话，让 DeepSeek 从另一个起跑线开始想。
 
+[![tests](https://github.com/WaterFallinger/dsh-brainwave/actions/workflows/test.yml/badge.svg)](https://github.com/WaterFallinger/dsh-brainwave/actions/workflows/test.yml)
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai) 的插件。
 
 ---
@@ -18,19 +20,39 @@ brainwave 不打断它的思考，而是在开始之前把起点挪一下：一�
 
 ## 装
 
+要求：DSH `0.3.0-rc.2`、Node `>=22`。
+
+### 通过 DSH 插件管理器（推荐）
+
+1. 打开 [GitHub Releases](https://github.com/WaterFallinger/dsh-brainwave/releases/latest)，下载最新的 `dsh-brainwave-<version>.tgz`。
+2. 在 DSH 的插件页用“添加/安装”选择这个 tarball，或让插件管理器的 `install_bundle` 指向它。
+3. 插件管理器会处理依赖、profile manifest、`dsh.profile.bundles` 和包自带的 `cordis.patch.yml`。安装后重启或按提示重载 DSH。
+
+不要把 `link:/path/to/dsh-brainwave` 当作分享方式：`link:` 只适合本机开发，依赖和模块解析容易断。
+
+### 通过 GitHub 依赖安装（可选）
+
+如果当前 DSH 的插件管理器支持 GitHub spec，可以在 profile 里：
+
 ```bash
-# 1. 放进 DSH 的 profile
 cd ~/.dsh/profiles/<你的profile>
-pnpm add link:/path/to/dsh-brainwave
+pnpm add github:WaterFallinger/dsh-brainwave
+```
 
-# 2. 注册（两处都要，少一处 DSH 就说「包不可用」）
-#    package.json → dsh.profile.bundles 加 "dsh-brainwave"
-#    cordis.patch.yml → 加：
-#      - insert:
-#          - id: brainwave
-#            name: dsh-brainwave
+然后确认 `dsh.profile.bundles` 里有 `dsh-brainwave`；如果插件管理器已自动注册 bundle，就不用改 `cordis.patch.yml`。
 
-# 3. 重启 DSH
+### 手动安装（旧版/没有插件管理器时）
+
+```bash
+cd ~/.dsh/profiles/<你的profile>
+pnpm add github:WaterFallinger/dsh-brainwave
+# 或本地开发：pnpm add link:/path/to/dsh-brainwave
+
+# package.json → dsh.profile.bundles 加 "dsh-brainwave"
+# cordis.patch.yml 加：
+#   - insert:
+#       - id: brainwave
+#         name: dsh-brainwave
 ```
 
 **API key**：用你在 DSH 里已经配好的（`ctx.credentials`）——账号登录或设置页填的 key 都在那儿。环境变量 `DEEPSEEK_API_KEY` / `DEEPSEEK_BETA_KEY` / `DEEPSEEK_KEY` 是兜底。
