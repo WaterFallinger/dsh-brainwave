@@ -263,7 +263,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'bw_btn' + (privateOn ? ' on' : ''),
             onClick: togglePrivate,
-            title: privateOn ? '私密模式开：思考全文不写进日志' : '私密模式关：思考全文会写进 wire.log',
+            title: privateOn ? '私密模式开：思考全文不写进调试日志' : '私密模式关：思考全文会写进调试日志',
             'aria-label': privateOn ? '关闭私密模式' : '打开私密模式',
           }, '私'),
         )

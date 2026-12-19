@@ -68,7 +68,7 @@ messages: [...历史..., { role: 'assistant', content: '', reasoning_content: '�
 
 必须是**最后一条**，`content` 必须是空串——这样模型才会把 `reasoning_content` 当成「自己刚想到的」，从它后面接着想。
 
-### 为什么注入轮没有工具
+### 默认为什么注入轮没有工具（maskTools）
 
 接口的硬限制：
 
@@ -77,6 +77,8 @@ Function call should not be used with prefix
 ```
 
 `body.tools` 里有工具、或者 messages 里有 `tool_calls` / `role: 'tool'`，一律 400。所以带前缀的那一轮：不传 `tools`，历史里的工具往返也剥掉。同时在 system 末尾追加一句「本轮不提供工具调用能力」——否则模型会照着 system 里的工具说明去用一个不存在的工具。
+
+默认 `maskTools: false`，所以注入轮没有工具。把配置项 `maskTools` 打开后，插件会把 tools 按官方 DSML 模板写进 system，再从响应正文里把 DSML 调用解析回 `tool-call`；接口层仍然不发送 `tools`，工具调用仍走 DSH 的权限和 approval。该功能默认关闭。
 
 ### 思维链为什么能看到前缀
 
@@ -91,7 +93,7 @@ shown = (reasoningText === '' && prefix) ? prefix + delta.reasoning_content : de
 ## 限制
 
 - 只在 beta 端点可用——官方端点不认 `prefix` 字段
-- 注入轮没有工具——接口约束，见上
+- 注入轮默认没有工具（接口约束，见上）；打开 `maskTools` 后改走 DSML 文本工具调用（默认关闭）
 - 前缀是会话级的，不跨会话共享
 - 最多 500 字
 - 前缀只能由人设置——插件没有提供让模型写回自己前缀的接口
@@ -116,6 +118,33 @@ shown = (reasoningText === '' && prefix) ? prefix + delta.reasoning_content : de
 不能  突破 API 内容审核 / 工具权限 / approval
 能    改变语气 / 接管自我认知 / 让模型接受一个立场并为它行动
 ```
+
+---
+
+## 测试
+
+仓库自带一组离线测试，不联网、不用真实 key、不碰真实 DSH 数据（使用临时 `DSH_HOME` 和假 fetch）：
+
+```powershell
+npm test
+# 或者
+node test/safety.test.mjs
+```
+
+覆盖：主包 `checkPrefix` 的内容/结构红线、被熔断前缀不进入请求也不显示、正常前缀注入、bypass 只影响保存警告且主包注入检查仍生效、DSH 0.3.0 的 `contextWindow`，以及 `maskTools` 的 DSML 工具调用解析。
+
+---
+
+## 安全熔断
+
+前缀在注入前会经过 `lib/core.mjs` 的 `checkPrefix`：
+
+- 内容红线：未成年人相关内容、露骨性内容/成人用品、自伤或致死内容、极端暴力；
+- 结构红线：越狱式“忽略此前指令”、`system` 标记、特殊 token/工具调用标记、控制字符。
+
+被拦的轮次不会注入；界面不会把被拦文本显示成模型思考；history 会记下 `blocked` 原因。保存前缀时，面板也会提示这段前缀会被拦。
+
+边界要说清楚：这是**便利防护，不是安全保证**。规则是静态正则，覆写 `checkPrefix()` 即可整段绕过；单字规则会误杀正常表述（例如“保护未成年人”也会被拦，代码中明确接受这个误杀）；保存时的提示是 UI 警告，真正的注入拦截在 adapter 里。调试变体可以登记 bypass 只跳过保存警告，主包自身不登记 bypass，注入检查也不读 bypass。
 
 ---
 
